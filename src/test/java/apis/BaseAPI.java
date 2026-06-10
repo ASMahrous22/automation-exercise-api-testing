@@ -5,6 +5,7 @@ import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.filter.log.RequestLoggingFilter;
 import io.restassured.filter.log.ResponseLoggingFilter;
+import io.restassured.parsing.Parser;
 import io.restassured.specification.RequestSpecification;
 import org.testng.ITestResult;
 import org.testng.annotations.*;
@@ -18,19 +19,6 @@ import static io.restassured.RestAssured.given;
  * <p>Sets up Rest-Assured base URI once per suite, configures
  * Allure request/response logging so every API call is captured
  * in the HTML report, and prints suite/class banners to the console.</p>
- *
- * <h3>Lifecycle order:</h3>
- * <pre>
- *   @BeforeSuite  suiteSetup()        ← configure RestAssured base URI once
- *
- *     @BeforeClass  classSetup()      ← print class banner
- *       @BeforeMethod  methodSetup()  ← log test name to Allure
- *         @Test  yourTest()
- *       @AfterMethod   methodTeardown()
- *     @AfterClass   classTeardown()
- *
- *   @AfterSuite   suiteTeardown()
- * </pre>
  *
  * @author ASMahrous
  */
@@ -50,6 +38,11 @@ public class BaseAPI
 
         // Set base URI once — all tests inherit it
         RestAssured.baseURI = ConfigReader.get("base.url");
+
+        // Force RestAssured to treat text/html as JSON (the API returns JSON with text/html header)
+        RestAssured.registerParser("text/html", Parser.JSON);
+        RestAssured.registerParser("text/html; charset=utf-8", Parser.JSON);
+        RestAssured.registerParser("text/html; charset=UTF-8", Parser.JSON);
 
         // Enable global request/response logging to console
         RestAssured.filters(
@@ -132,32 +125,16 @@ public class BaseAPI
      *   <li>Allure filter — captures request + response in the HTML report</li>
      *   <li>Content-Type set to {@code application/x-www-form-urlencoded}</li>
      * </ul>
-     *
-     * <p>Use this as the starting point for every API call in subclasses:</p>
-     * <pre>{@code
-     * given(spec())
-     *     .formParam("email", user.email)
-     *     .formParam("password", user.password)
-     * .when()
-     *     .post(endpoint)
-     * .then()
-     *     .statusCode(200);
-     * }</pre>
-     *
-     * @return a shared {@link RequestSpecification}
      */
     protected RequestSpecification spec()
     {
         return given()
-                .filter(new AllureRestAssured())   // attach req+res to Allure report
+                .filter(new AllureRestAssured())
                 .contentType("application/x-www-form-urlencoded");
     }
 
     /**
      * Returns a spec with JSON content type.
-     * Use when the API expects a JSON body instead of form-data.
-     *
-     * @return a shared {@link RequestSpecification} with JSON content type
      */
     protected RequestSpecification specJson()
     {

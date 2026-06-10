@@ -76,6 +76,17 @@
             <version>2.17.1</version>
         </dependency>
 
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  ASPECTJ — Required by Allure agent for test interception  -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <version>1.9.22</version>
+            <scope>test</scope>
+        </dependency>
+
+
     </dependencies>
 
     <build>
@@ -90,9 +101,6 @@
                     <suiteXmlFiles>
                         <suiteXmlFile>testng-suites/testng.xml</suiteXmlFile>
                     </suiteXmlFiles>
-                    <argLine>
-                        -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/1.9.22/aspectjweaver-1.9.22.jar"
-                    </argLine>
                 </configuration>
             </plugin>
 
