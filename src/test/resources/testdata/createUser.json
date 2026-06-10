@@ -1,0 +1,19 @@
+{
+  "name": "Ahmed Mahrous",
+  "email": "ahmedmahrous_test@test.com",
+  "password": "Test@1234",
+  "title": "Mr",
+  "birth_date": "1",
+  "birth_month": "8",
+  "birth_year": "1998",
+  "firstname": "Ahmed",
+  "lastname": "Mahrous",
+  "company": "EDGES",
+  "address1": "123 Test Street",
+  "address2": "Apt 4",
+  "country": "Canada",
+  "zipcode": "11511",
+  "state": "Cairo",
+  "city": "Cairo",
+  "mobile_number": "01234567890"
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+╔══════════════════════════════════════════════════════════════════╗
+║         AutomationExercise.com — API Test Suite                  ║
+╠══════════════════════════════════════════════════════════════════╣
+║  Run all tests  :  mvn test                                      ║
+║  View report    :  allure serve target/allure-results            ║
+╚══════════════════════════════════════════════════════════════════╝
+
+HOW TO ADD A NEW API TEST CLASS
+─────────────────────────────────
+1. Create YourAPI.java in src/test/java/apis/ extending BaseAPI
+2. Copy the <test> block template below and fill in your class name
+3. Save — Maven picks it up on the next `mvn test`
+
+TEMPLATE:
+    <test name="Your API Tests">
+        <classes>
+            <class name="apis.YourAPI"/>
+        </classes>
+    </test>
+
+HOW TO SKIP A CLASS TEMPORARILY
+─────────────────────────────────
+Wrap the <test> block in XML comment tags.
+
+HOW TO RUN SPECIFIC METHODS ONLY
+──────────────────────────────────
+    <test name="Products API Tests">
+        <classes>
+            <class name="apis.ProductsAPI">
+                <methods>
+                    <include name="getAllProducts"/>
+                    <include name="searchProductWithValidKeyword"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+-->
+
+<suite name="AutomationExercise API Test Suite" verbose="1">
+
+    <!-- ── Products & Brands ──────────────────────────────────────── -->
+    <test name="Products and Brands API Tests">
+        <classes>
+            <class name="apis.ProductsAPI"/>
+        </classes>
+    </test>
+
+    <!-- ── User Account ───────────────────────────────────────────── -->
+    <!--
+        NOTE: UserAccountAPI tests are order-dependent:
+        createUserAccount → login / update / getDetail → deleteUserAccount
+        Do NOT run in parallel — they share the same test email.
+    -->
+    <test name="User Account API Tests">
+        <classes>
+            <class name="apis.UserAccountAPI"/>
+        </classes>
+    </test>
+
+</suite>
