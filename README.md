@@ -16,7 +16,8 @@ A clean, structured REST API automation framework built on **Rest-Assured**,
 6. [API Endpoints Covered](#api-endpoints-covered)
 7. [Running Tests](#running-tests)
 8. [Viewing the Allure Report](#viewing-the-allure-report)
-9. [How to Add a New API Test Class](#how-to-add-a-new-api-test-class)
+9. [Known Quirks & Fixes](#known-quirks--fixes)
+10. [How to Add a New API Test Class](#how-to-add-a-new-api-test-class)
 
 ---
 
@@ -24,7 +25,7 @@ A clean, structured REST API automation framework built on **Rest-Assured**,
 
 | Tool            | Version | Purpose                              |
 |-----------------|---------|--------------------------------------|
-| Java            | 17+     | Language                             |
+| Java            | 24      | Language                             |
 | Rest-Assured    | 5.5.7   | API request/response DSL             |
 | TestNG          | 7.12.0  | Test runner and suite management     |
 | Allure TestNG   | 2.35.1  | HTML reports                         |
@@ -80,7 +81,7 @@ APIAutomation/
 ## Setup & Installation
 
 ### Prerequisites
-- Java 17+
+- Java 24
 - Maven 3.x
 - IntelliJ IDEA
 - [Allure CLI](https://allurereport.org/docs/install/) (for `allure serve`)
@@ -141,6 +142,10 @@ All test data lives in `src/test/resources/testdata/` as JSON files.
   ...
 }
 ```
+
+> **Note:** The `email` field in `createUser.json` is intentionally a placeholder.
+> `UserAccountAPI` overwrites it at runtime with a unique timestamped email — see
+> [Known Quirks & Fixes](#known-quirks--fixes) for why.
 
 ### Reading in tests
 ```java
@@ -219,6 +224,80 @@ The report shows:
 - Full request URL, headers, body for every API call
 - Full response body and status code attached to each test
 - Severity and story grouping via Allure annotations
+
+---
+
+## Known Quirks & Fixes
+
+### 1. AutomationExercise API returns JSON with `text/html` Content-Type
+
+The API always responds with `Content-Type: text/html; charset=UTF-8` even though
+the body is pure JSON. Rest-Assured's default parser sees `text/html` and treats the
+body as plain text, causing assertions like `.body("responseCode", equalTo(200))` to
+fail with:
+
+```
+XML path responseCode doesn't match.
+Expected: <200>
+  Actual: <{"responseCode": 200, "products": [...]}> 
+```
+
+**Fix applied in `BaseAPI.spec()`:**
+
+```java
+protected RequestSpecification spec()
+{
+    // Register text/html as JSON for every request — must be done per-call,
+    // not once in @BeforeSuite, because global RestAssured state can be
+    // overwritten by filter chains.
+    RestAssured.registerParser("text/html",                Parser.JSON);
+    RestAssured.registerParser("text/html; charset=utf-8", Parser.JSON);
+    RestAssured.registerParser("text/html; charset=UTF-8", Parser.JSON);
+    RestAssured.defaultParser = Parser.JSON;
+
+    return RestAssured.given()
+            .filter(new AllureRestAssured())
+            .log().all();
+}
+```
+
+> **Why not in `@BeforeSuite`?**
+> Setting `RestAssured.filters(...)` globally in `@BeforeSuite` replaces the entire
+> filter chain and interferes with the per-request `AllureRestAssured` filter added
+> in `spec()`. Keeping everything inside `spec()` makes it self-contained and
+> matches the exact behavior of a plain `RestAssured.given()` call.
+
+---
+
+### 2. `createUserAccount` fails with `400 — Email already exists`
+
+The AutomationExercise API is a shared public server. If a previous test run crashed
+before `deleteUserAccount` could clean up, the email remains registered on the server
+and the next run's `createUserAccount` gets a `400` instead of `201`.
+
+**Fix applied in `UserAccountAPI`:**
+
+A unique timestamped email is generated at the start of every run and shared across
+all dependent tests via a class-level field:
+
+```java
+private String testEmail;
+
+@Test(priority = 1)
+public void createUserAccount()
+{
+    testEmail = "ahmedmahrous_" + System.currentTimeMillis() + "@test.com";
+
+    spec()
+        .formParam("email", testEmail)   // unique every run
+        // ... other params
+}
+```
+
+All dependent tests (`TC09`, `TC10`, `TC14`, `TC15`, `TC08`) then reference
+`testEmail` directly instead of reading from `createUser.json`, so the entire
+lifecycle — create → verify → update → delete — operates on the same fresh email
+within a single run.
 
 ---
 
