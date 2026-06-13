@@ -39,17 +39,6 @@ public class BaseAPI
         // Set base URI once — all tests inherit it
         RestAssured.baseURI = ConfigReader.get("base.url");
 
-        // Force RestAssured to treat text/html as JSON (the API returns JSON with text/html header)
-        RestAssured.registerParser("text/html", Parser.JSON);
-        RestAssured.registerParser("text/html; charset=utf-8", Parser.JSON);
-        RestAssured.registerParser("text/html; charset=UTF-8", Parser.JSON);
-
-        // Enable global request/response logging to console
-        RestAssured.filters(
-                new RequestLoggingFilter(),
-                new ResponseLoggingFilter()
-        );
-
         System.out.println("\n╔══════════════════════════════════════════════════════════════╗");
         System.out.println(  "║        AutomationExercise — API Test Suite                   ║");
         System.out.println(  "╠══════════════════════════════════════════════════════════════╣");
@@ -126,11 +115,22 @@ public class BaseAPI
      *   <li>Content-Type set to {@code application/x-www-form-urlencoded}</li>
      * </ul>
      */
+//    protected RequestSpecification spec()
+//    {
+//        return given()
+//                .filter(new AllureRestAssured())
+//                .contentType("application/x-www-form-urlencoded");
+//    }
     protected RequestSpecification spec()
     {
-        return given()
+        RestAssured.registerParser("text/html", Parser.JSON);
+        RestAssured.registerParser("text/html; charset=utf-8", Parser.JSON);
+        RestAssured.registerParser("text/html; charset=UTF-8", Parser.JSON);
+        RestAssured.defaultParser = Parser.JSON;
+
+        return RestAssured.given()
                 .filter(new AllureRestAssured())
-                .contentType("application/x-www-form-urlencoded");
+                .log().all();
     }
 
     /**
